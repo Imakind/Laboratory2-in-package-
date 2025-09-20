@@ -1,0 +1,15 @@
+FROM maven:3.9-eclipse-temurin-24 AS build
+WORKDIR /src
+COPY pom.xml .
+RUN mvn -q -DskipTests dependency:go-offline
+COPY src ./src
+RUN mvn -q -Dmaven.test.skip=true clean package
+
+FROM openjdk:24-jdk-slim
+WORKDIR /app
+COPY --from=build /src/target/*-SNAPSHOT.jar app.jar
+EXPOSE 5000/tcp 5001/udp 8081
+ENV TCP_PORT=5000
+ENV UDP_PORT=5001
+ENV HTTP_PORT=8081
+CMD ["java", "-cp", "app.jar", "com.akzhan.springmvc.Server"]
